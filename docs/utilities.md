@@ -128,6 +128,47 @@ Pure functions that convert raw API records into dashboard-ready shapes. All are
 
 Manages Copilot SDK sessions and streams responses as Server-Sent Events.
 
+### Session configuration
+
+All sessions share a `SESSION_CONFIG` object:
+
+| Field | Value | Description |
+|---|---|---|
+| `model` | `"claude-sonnet-4.6"` | Model used for all chat sessions |
+| `onPermissionRequest` | `restrictivePermissionHandler` | Approves only `custom-tool` and `read` requests |
+| `tools` | `createChatTools()` | Metrics tools exposed to the assistant |
+| `streaming` | `true` | Enables streaming deltas |
+| `systemMessage` | `{ mode: "replace", content: … }` | Replaces any default system prompt |
+| `infiniteSessions` | `{ enabled: false }` | Sessions have a finite turn limit |
+| `hooks` | `{ onPreToolUse, onPostToolUse }` | Lifecycle hooks for tool execution logging |
+
+#### `hooks.onPreToolUse`
+
+Called before each tool invocation. Records the start timestamp in `toolStartTimes` (keyed by `toolName_timestamp`), calls `logToolExecution` with the tool name and args, and returns `{ permissionDecision: "allow" }` to approve the invocation.
+
+```ts
+onPreToolUse: (
+  input: { toolName: string; timestamp: number; toolArgs: unknown },
+  invocation: { sessionId: string },
+) => { permissionDecision: "allow" }
+```
+
+#### `hooks.onPostToolUse`
+
+Called after each tool invocation. Computes execution duration by looking up the matching start time, removes the entry from `toolStartTimes`, and calls `logToolExecution` with the tool name, args, duration, status (`"success"` or `"failure"`), a 200-character result summary, and the latest token-usage snapshot.
+
+```ts
+onPostToolUse: (
+  input: {
+    toolName: string;
+    timestamp: number;
+    toolArgs: unknown;
+    toolResult: { resultType: string; textResultForLlm: string };
+  },
+  invocation: { sessionId: string },
+) => {}
+```
+
 ### `sendChatMessage`
 
 ```ts
