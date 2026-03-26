@@ -1,0 +1,32 @@
+"use client";
+
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import type { DailyTrend } from "@/lib/types";
+
+interface ActiveUsersChartProps {
+  data: DailyTrend[];
+}
+
+export default function ActiveUsersChart({ data }: ActiveUsersChartProps) {
+  if (data.length === 0) return <p className="text-sm text-gray-400">No data available</p>;
+
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <XAxis
+          dataKey="date"
+          tick={{ fontSize: 11 }}
+          tickFormatter={(v) => new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+        />
+        <YAxis tick={{ fontSize: 11 }} />
+        <Tooltip
+          labelFormatter={(v) => new Date(v as string).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+        />
+        <Legend />
+        <Line type="monotone" dataKey="dailyActiveUsers" name="Daily Active" stroke="#3b82f6" strokeWidth={2} dot={false} />
+        <Line type="monotone" dataKey="weeklyActiveUsers" name="Weekly Active" stroke="#8b5cf6" strokeWidth={2} dot={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
