@@ -72,7 +72,7 @@ const SYSTEM_MESSAGE = `You are the Copilot Metrics Dashboard Assistant. You hel
 const SESSION_CONFIG = {
   model: "claude-sonnet-4.6",
   onPermissionRequest: restrictivePermissionHandler,
-  tools,
+  tools: createChatTools(),
   streaming: true,
   systemMessage: { mode: "replace" as const, content: SYSTEM_MESSAGE },
   infiniteSessions: { enabled: false },
