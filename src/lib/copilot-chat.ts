@@ -70,11 +70,45 @@ const SYSTEM_MESSAGE = `You are the Copilot Metrics Dashboard Assistant. You hel
 // ─── sendChatMessage ──────────────────────────────────────────────────
 
 const SESSION_CONFIG = {
+  model: "claude-sonnet-4.6",
   onPermissionRequest: restrictivePermissionHandler,
-  tools,
+  tools: createChatTools(),
   streaming: true,
   systemMessage: { mode: "replace" as const, content: SYSTEM_MESSAGE },
   infiniteSessions: { enabled: false },
+  hooks: {
+    onPreToolUse: (input: { toolName: string; timestamp: number; toolArgs: unknown }, invocation: { sessionId: string }) => {
+      const key = input.toolName + "_" + input.timestamp;
+      toolStartTimes.set(key, Date.now());
+      logToolExecution({
+        timestamp: new Date().toISOString(),
+        sessionId: invocation.sessionId,
+        toolName: input.toolName,
+        args: input.toolArgs,
+      });
+      console.log(`[hook] Tool START: ${input.toolName}`);
+      return { permissionDecision: "allow" as const };
+    },
+    onPostToolUse: (input: { toolName: string; timestamp: number; toolArgs: unknown; toolResult: { resultType: string; textResultForLlm: string } }, invocation: { sessionId: string }) => {
+      const key = input.toolName + "_" + input.timestamp;
+      const startTime = toolStartTimes.get(key);
+      const durationMs = startTime ? Date.now() - startTime : undefined;
+      toolStartTimes.delete(key);
+      const status = input.toolResult.resultType === "failure" ? "failure" : "success";
+      const summary = input.toolResult.textResultForLlm.slice(0, 200);
+      logToolExecution({
+        timestamp: new Date().toISOString(),
+        sessionId: invocation.sessionId,
+        toolName: input.toolName,
+        args: input.toolArgs,
+        result: { status, summary },
+        durationMs,
+        usage: latestUsage,
+      });
+      console.log(`[hook] Tool END: ${input.toolName} (${durationMs}ms) [${status}]`);
+      return {};
+    },
+  },
 };
 
 export async function sendChatMessage(
